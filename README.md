@@ -11,8 +11,8 @@ Optionally deploy a custom UI to view your episodes and summaries.
 This worker automatically:
 
 - Fetches new videos from your configured YouTube channels
-- Retrieves video transcripts (with Whisper ASR fallback for videos without captions)
-- Generates rich AI summaries using GPT-5
+- Retrieves video transcripts (with GPT-Transcribe ASR fallback for videos without captions)
+- Generates rich AI summaries using GPT-6.1 Terra
 - Syncs everything to a beautifully formatted Google Docs document
 
 ## Features 🚀
@@ -20,7 +20,7 @@ This worker automatically:
 - **Automated Daily Sync**: Runs via GitHub Actions, self-hosted runner, or local cron
 - **Single-User Model**: Fork and configure with your own credentials
 - **Smart Caching**: Stores data in Supabase to avoid regenerating summaries
-- **Whisper ASR Fallback**: Automatically transcribes videos without captions using OpenAI's Whisper
+- **GPT-Transcribe ASR Fallback**: Automatically transcribes videos without captions using OpenAI's GPT-Transcribe
 - **AI-generated Summaries**: Rich insights with 5-10 key highlights focusing on guest perspectives and actionable takeaways
 - **Beautiful Formatting**: Google Doc with bullet lists, clickable hyperlinks, and proper spacing
 - **Privacy-Friendly**: Your personal channel list stays private (gitignored)
@@ -32,7 +32,7 @@ This worker automatically:
 - Python 3.10+
 - Supabase account (free tier is sufficient)
 - YouTube Data API v3 key (free)
-- OpenAI API key (GPT-5 access recommended; Whisper API used for transcription fallback)
+- OpenAI API key (GPT-6.1 Terra access recommended; GPT-Transcribe API used for transcription fallback)
 - Google Cloud service account with Docs API access (free)
 
 ## Setup 🧭
@@ -152,7 +152,7 @@ To find a channel ID:
      summary TEXT NOT NULL,
      key_topics TEXT[] NOT NULL DEFAULT '{}',
      highlights TEXT[] NOT NULL DEFAULT '{}',
-     model TEXT NOT NULL DEFAULT 'gpt-5',
+     model TEXT NOT NULL DEFAULT 'gpt-6.1-terra',
      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
      UNIQUE(video_id)
@@ -243,10 +243,10 @@ To find a channel ID:
 
 **Important Notes**:
 
-- **Default model**: Uses GPT-5 (`gpt-5-mini`). Override with `OPENAI_MODEL` (e.g., `gpt-4o`) if you don't have GPT-5 access.
+- **Default model**: Uses GPT-6.1 Terra (`gpt-6.1-terra`). Override with `OPENAI_MODEL` using another supported model.
 - **Max tokens**: Override with `OPENAI_MAX_OUTPUT_TOKENS` (defaults to `100000`).
-- **Whisper API**: Used automatically for videos without captions. This adds ~$0.006/minute of audio.
-- **Cost Estimate**: ~$25-50/month for 50 episodes with captions, or ~$40-70/month if using Whisper frequently
+- **GPT-Transcribe API**: Used automatically for videos without captions. This adds ~$0.0045/minute of audio.
+- **Cost Estimate**: ~$25-50/month for 50 episodes with captions, or ~$40-70/month if using GPT-Transcribe frequently
 - **Add Credits**: Go to Settings and Billing to add credits/payment method
 
 ### 6. Set Up Google Cloud Service Account
@@ -295,7 +295,7 @@ YOUTUBE_API_KEY=your-youtube-api-key
 
 # OpenAI
 OPENAI_API_KEY=your-openai-api-key
-OPENAI_MODEL=gpt-5-mini
+OPENAI_MODEL=gpt-6.1-terra
 OPENAI_MAX_OUTPUT_TOKENS=100000
 
 # Google Docs
@@ -532,10 +532,10 @@ Nov 27, 2025 • 1h 30m
 | `SUPABASE_URL`              | Your Supabase project URL                                     |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key (bypasses RLS)                               |
 | `YOUTUBE_API_KEY`           | YouTube Data API v3 key                                       |
-| `OPENAI_API_KEY`            | OpenAI API key with GPT-5 access                              |
+| `OPENAI_API_KEY`            | OpenAI API key with GPT-6.1 Terra access                      |
 | `CHANNELS_JSON`             | Inline JSON for your channels (preferred for CI)              |
 | `CHANNELS_JSON_BASE64`      | Base64-encoded channels JSON (alternative to `CHANNELS_JSON`) |
-| `OPENAI_MODEL`              | Model to use for summaries (default: `gpt-5-mini`)            |
+| `OPENAI_MODEL`              | Model to use for summaries (default: `gpt-6.1-terra`)         |
 | `OPENAI_MAX_OUTPUT_TOKENS`  | Max tokens per response (default: `100000`)                   |
 | `GOOGLE_DOCS_DOCUMENT_ID`   | ID of your Google Doc                                         |
 | `GOOGLE_DOCS_CLIENT_EMAIL`  | Service account email                                         |
@@ -592,8 +592,8 @@ The UI writes to `episode_flags` via `/api/flags` using the service role key ser
 - GitHub Actions: **Free** (2,000 minutes/month free tier)
 - YouTube API: **Free** (well under quota)
 - Supabase: **Free** (using existing database)
-- OpenAI GPT-5: **~$25-50/month** (depending on transcript length)
-- OpenAI Whisper: **~$0-20/month** (only for videos without captions, $0.006/minute)
+- OpenAI GPT-6.1 Terra: **~$25-50/month** (depending on transcript length)
+- OpenAI GPT-Transcribe: **~$0-20/month** (only for videos without captions, $0.0045/minute)
 - Google Docs API: **Free** (unlimited)
 
 **Total: ~$25-70/month** (OpenAI only, varies based on caption availability)
@@ -612,8 +612,8 @@ The UI writes to `episode_flags` via `/api/flags` using the service role key ser
 
 ### "Failed to fetch transcript"
 
-- Video may not have public captions, but Whisper ASR will attempt to transcribe automatically
-- If both caption scraping and Whisper fail, video will be marked as transcript unavailable
+- Video may not have public captions, but GPT-Transcribe ASR will attempt to transcribe automatically
+- If both caption scraping and GPT-Transcribe fail, video will be marked as transcript unavailable
 - Video might be age-restricted or private
 - Worker will skip videos where transcription is impossible, but the overall run now exits with failure so GitHub can notify you
 
@@ -686,6 +686,10 @@ Built using:
 
 - [googleapis](https://github.com/googleapis/google-api-nodejs-client) - YouTube API and Google Docs API
 - [jdepoix/youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) - Caption scraping via Python
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) - Audio extraction for Whisper fallback
-- [OpenAI API](https://platform.openai.com/) - GPT-5 summaries and Whisper transcription
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) - Audio extraction for GPT-Transcribe fallback
+- [OpenAI API](https://platform.openai.com/) - GPT-6.1 Terra summaries and GPT-Transcribe transcription
 - [Supabase](https://supabase.com/) - Database storage
+
+## Model retirement migration (December 2026)
+
+Summaries default to `gpt-6.1-terra`. Update any worker or GitHub Actions `OPENAI_MODEL` override to that value. File transcription uses `gpt-transcribe` and reads its JSON `text` field. The Vercel `ui/` app does not run the summarization worker.

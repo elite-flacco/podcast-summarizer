@@ -87,7 +87,7 @@ export function loadConfig(): WorkerConfig {
     }
   }
 
-  const openaiModel = process.env.OPENAI_MODEL?.trim() || 'gpt-5-mini';
+  const openaiModel = process.env.OPENAI_MODEL?.trim() || 'gpt-6.1-terra';
   const parsedOpenaiMaxTokens = parseInt(
     process.env.OPENAI_MAX_OUTPUT_TOKENS || '100000',
     10

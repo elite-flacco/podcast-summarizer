@@ -135,7 +135,7 @@ export async function summarizePodcast(
 }
 
 /**
- * Transcribe audio file using Whisper
+ * Transcribe audio file using GPT-Transcribe
  */
 export async function transcribeAudioFromFile(
   filePath: string,
@@ -145,15 +145,15 @@ export async function transcribeAudioFromFile(
     const openai = getOpenAIClient(openaiConfig.apiKey);
 
     const response = await openai.audio.transcriptions.create({
-      model: 'whisper-1',
+      model: 'gpt-transcribe',
       file: createReadStream(filePath),
-      response_format: 'text',
+      response_format: 'json',
     });
 
-    return response;
+    return response.text;
   } catch (error) {
     console.error('Error transcribing audio:', error);
-    throw new Error('Failed to transcribe audio with Whisper');
+    throw new Error('Failed to transcribe audio with GPT-Transcribe');
   }
 }
 
