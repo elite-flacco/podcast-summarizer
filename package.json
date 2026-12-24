@@ -28,7 +28,7 @@
     "google-auth-library": "^11.4.0",
     "googleapis": "^191.0.0",
     "openai": "^7.77.0",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
