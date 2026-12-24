@@ -1,7 +1,7 @@
 {
   "name": "pod-worker",
   "version": "1.0.0",
-  "description": "Standalone worker to sync YouTube podcasts to Google Docs",
+  "description": "Standalone worker to sync YouTube podcasts and store AI summaries",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
@@ -18,8 +18,7 @@
     "youtube",
     "podcasts",
     "ai",
-    "summaries",
-    "google-docs"
+    "summaries"
   ],
   "author": "",
   "license": "MIT",
@@ -27,7 +26,6 @@
     "@supabase/realtime-js": "^2.121.0",
     "@supabase/supabase-js": "^2.121.0",
     "dotenv": "^18.0.10",
-    "google-auth-library": "^11.4.1",
     "googleapis": "^191.0.0",
     "openai": "^7.80.0",
     "ws": "^8.23.4"

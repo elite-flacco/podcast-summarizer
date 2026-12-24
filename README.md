@@ -1,6 +1,6 @@
 # Podcast Summarizer 🎧
 
-Automated process that pulls your YouTube podcasts, transcribes them, and drops AI-generated summaries into a Google Doc.
+Automated process that pulls your YouTube podcasts, transcribes them, and stores AI-generated summaries in Supabase.
 
 Optionally deploy a custom UI to view your episodes and summaries.
 
@@ -13,7 +13,7 @@ This worker automatically:
 - Fetches new videos from your configured YouTube channels
 - Retrieves video transcripts (with GPT-Transcribe ASR fallback for videos without captions)
 - Generates rich AI summaries using GPT-6.1 Terra
-- Syncs everything to a beautifully formatted Google Docs document
+- Stores transcripts and summaries in Supabase
 
 ## Features 🚀
 
@@ -22,7 +22,6 @@ This worker automatically:
 - **Smart Caching**: Stores data in Supabase to avoid regenerating summaries
 - **GPT-Transcribe ASR Fallback**: Automatically transcribes videos without captions using OpenAI's GPT-Transcribe
 - **AI-generated Summaries**: Rich insights with 5-10 key highlights focusing on guest perspectives and actionable takeaways
-- **Beautiful Formatting**: Google Doc with bullet lists, clickable hyperlinks, and proper spacing
 - **Privacy-Friendly**: Your personal channel list stays private (gitignored)
 - **Flexible Deployment**: Run on GitHub Actions, self-hosted runner, or local machine via cron
 
@@ -33,7 +32,6 @@ This worker automatically:
 - Supabase account (free tier is sufficient)
 - YouTube Data API v3 key (free)
 - OpenAI API key (GPT-6.1 Terra access recommended; GPT-Transcribe API used for transcription fallback)
-- Google Cloud service account with Docs API access (free)
 
 ## Setup 🧭
 
@@ -249,39 +247,7 @@ To find a channel ID:
 - **Cost Estimate**: ~$25-50/month for 50 episodes with captions, or ~$40-70/month if using GPT-Transcribe frequently
 - **Add Credits**: Go to Settings and Billing to add credits/payment method
 
-### 6. Set Up Google Cloud Service Account
-
-1. In the same Google Cloud project
-2. Enable **Google Docs API**:
-   - Go to "APIs & Services" → "Library"
-   - Search for "Google Docs API"
-   - Click on it, then click "Enable"
-3. Create Service Account:
-   - Go to "APIs & Services" → "Credentials"
-   - Click "Create Credentials" → "Service Account"
-   - Name: `pod-worker`
-   - Click "Create and Continue"
-   - Skip roles/permissions (click "Continue" then "Done")
-4. Create Key for Service Account:
-   - Click on the service account you just created
-   - Go to "Keys" tab
-   - Click "Add Key" → "Create new key"
-   - Select "JSON" format
-   - Click "Create"
-5. A JSON file will download. Open it and extract:
-   - `client_email` (looks like: pod-worker@project-name.iam.gserviceaccount.com)
-   - `private_key` (starts with: -----BEGIN PRIVATE KEY-----)
-
-### 7. Create Google Doc
-
-1. Create a new Google Doc: "My Podcasts"
-2. Share it with the service account email (Editor access)
-3. Copy the document ID from the URL:
-   ```
-   https://docs.google.com/document/d/DOCUMENT_ID/edit
-   ```
-
-### 8. Configure Environment Variables
+### 6. Configure Environment Variables
 
 Create `.env` file (copy from `.env.example`):
 
@@ -298,11 +264,6 @@ OPENAI_API_KEY=your-openai-api-key
 OPENAI_MODEL=gpt-6.1-terra
 OPENAI_MAX_OUTPUT_TOKENS=100000
 
-# Google Docs
-GOOGLE_DOCS_DOCUMENT_ID=your-document-id
-GOOGLE_DOCS_CLIENT_EMAIL=pod-worker@project.iam.gserviceaccount.com
-GOOGLE_DOCS_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-
 # Processing
 DAYS_TO_LOOK_BACK=30
 MAX_RESULTS_PER_CHANNEL=10
@@ -312,7 +273,7 @@ MAX_RESULTS_PER_CHANNEL=10
 # CHANNELS_JSON_BASE64=eyJjaGFubmVscyI6W3siaWQiOiJVQ0JKeWNzbWR1dllFTDgzUl9VNUpyaVEiLCJuYW1lIjoiTGV4IEZyaWRtYW4gUG9kY2FzdCIsImVuYWJsZWQiOnRydWV9XX0=
 ```
 
-### 9. Test Locally
+### 7. Test Locally
 
 ```bash
 npm run dev
@@ -322,9 +283,9 @@ This will:
 
 - Fetch videos from your configured channels
 - Generate summaries for new videos
-- Update your Google Doc
+- Store transcripts and summaries in Supabase
 
-### 10. Deployment Options
+### 8. Deployment Options
 
 **Important**: Transcript fetching relies on Python helpers plus YouTube scraping endpoints, and YouTube typically blocks GitHub Actions hosted runners due to IP-based bot detection. Choose one of these deployment methods:
 
@@ -352,11 +313,8 @@ Best for: Automated scheduling with GitHub Actions while avoiding IP blocks
      - `SUPABASE_SERVICE_ROLE_KEY`
      - `YOUTUBE_API_KEY`
      - `OPENAI_API_KEY`
-   - `OPENAI_MODEL` (optional)
-   - `OPENAI_MAX_OUTPUT_TOKENS` (optional)
-   - `GOOGLE_DOCS_DOCUMENT_ID`
-   - `GOOGLE_DOCS_CLIENT_EMAIL`
-   - `GOOGLE_DOCS_PRIVATE_KEY`
+     - `OPENAI_MODEL` (optional)
+     - `OPENAI_MAX_OUTPUT_TOKENS` (optional)
 
 3. **Set up self-hosted runner**:
    - Go to your repo Settings → Actions → Runners → New self-hosted runner
@@ -452,7 +410,7 @@ Best for: Simplicity, no GitHub dependency
 2. Copy `.github/workflows/sync.yml.disabled` to `.github/workflows/sync.yml` and keep `runs-on: ubuntu-latest`
 3. Enable GitHub Actions and trigger
 
-### 11. Keeping Your Channels Private
+### 9. Keeping Your Channels Private
 
 **What's Public**:
 
@@ -472,50 +430,6 @@ Best for: Simplicity, no GitHub dependency
 git status  # Should NOT show channels.json
 git diff --staged  # Review what will be committed
 ```
-
-## Document Structure
-
-The Google Doc is organized with rich formatting:
-
-```
-# Lex Fridman Podcast
-
-## #412 - Elon Musk
-Nov 28, 2025 • 2h 15m
-
-Summary: Discussion about AI, Twitter, and the future of technology...
-
-Key Topics:
-• Artificial Intelligence Safety
-• Social Media Dynamics
-• Space Exploration
-
-Highlights:
-• AI will fundamentally transform society within the next decade
-• The role of Twitter in shaping public discourse
-• Challenges and opportunities in Mars colonization
-• The intersection of neuroscience and AI
-• Ethical considerations in autonomous systems
-
-Watch on YouTube [hyperlinked]
-
----
-
-# Huberman Lab
-
-## Sleep Toolkit
-Nov 27, 2025 • 1h 30m
-...
-```
-
-**Formatting Features:**
-
-- Channel names as Heading 1
-- Episode titles as Heading 2
-- Metadata (date, duration) on separate line
-- Key Topics and Highlights as bullet lists
-- Video links as clickable hyperlinks
-- Proper spacing between sections
 
 ## Configuration
 
@@ -537,9 +451,6 @@ Nov 27, 2025 • 1h 30m
 | `CHANNELS_JSON_BASE64`      | Base64-encoded channels JSON (alternative to `CHANNELS_JSON`) |
 | `OPENAI_MODEL`              | Model to use for summaries (default: `gpt-6.1-terra`)         |
 | `OPENAI_MAX_OUTPUT_TOKENS`  | Max tokens per response (default: `100000`)                   |
-| `GOOGLE_DOCS_DOCUMENT_ID`   | ID of your Google Doc                                         |
-| `GOOGLE_DOCS_CLIENT_EMAIL`  | Service account email                                         |
-| `GOOGLE_DOCS_PRIVATE_KEY`   | Service account private key                                   |
 | `DAYS_TO_LOOK_BACK`         | Only process videos from last N days (default: 30)            |
 | `MAX_RESULTS_PER_CHANNEL`   | Max videos to fetch per channel (default: 10)                 |
 
@@ -594,7 +505,6 @@ The UI writes to `episode_flags` via `/api/flags` using the service role key ser
 - Supabase: **Free** (using existing database)
 - OpenAI GPT-6.1 Terra: **~$25-50/month** (depending on transcript length)
 - OpenAI GPT-Transcribe: **~$0-20/month** (only for videos without captions, $0.0045/minute)
-- Google Docs API: **Free** (unlimited)
 
 **Total: ~$25-70/month** (OpenAI only, varies based on caption availability)
 
@@ -619,13 +529,7 @@ The UI writes to `episode_flags` via `/api/flags` using the service role key ser
 
 ### Transcript fetching fails in GitHub Actions
 
-YouTube blocks GitHub Actions hosted runner IPs. See [Deployment Options](#10-deployment-options) for self-hosted runner or local cron alternatives.
-
-### "Failed to sync to Google Docs"
-
-- Verify service account has Editor access to the document
-- Check that Google Docs API is enabled
-- Ensure `GOOGLE_DOCS_PRIVATE_KEY` includes `\n` characters
+YouTube blocks GitHub Actions hosted runner IPs. See [Deployment Options](#8-deployment-options) for self-hosted runner or local cron alternatives.
 
 ### GitHub Actions not running
 
@@ -673,7 +577,6 @@ pod-worker/
 │   ├── supabase.ts               # Database client
 │   ├── youtube.ts                # YouTube API + Python helper bridge
 │   ├── openai.ts                 # AI summarization and transcription
-│   ├── docs.ts                   # Google Docs integration
 │   ├── processor.ts              # Core processing logic
 │   └── logger.ts                 # Logging utility
 ├── scripts/youtube_helper.py     # Caption fetch and audio download
@@ -696,7 +599,7 @@ MIT
 
 Built using:
 
-- [googleapis](https://github.com/googleapis/google-api-nodejs-client) - YouTube API and Google Docs API
+- [googleapis](https://github.com/googleapis/google-api-nodejs-client) - YouTube API
 - [jdepoix/youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) - Caption scraping via Python
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) - Audio extraction for GPT-Transcribe fallback
 - [OpenAI API](https://platform.openai.com/) - GPT-6.1 Terra summaries and GPT-Transcribe transcription
