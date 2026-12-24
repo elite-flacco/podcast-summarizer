@@ -363,8 +363,8 @@ Best for: Automated scheduling with GitHub Actions while avoiding IP blocks
    - Follow GitHub's setup instructions for your OS
    - The runner will use your local IP instead of GitHub's
 
-4. **Update workflow**:
-   Edit `.github/workflows/sync.yml`:
+4. **Restore and update the workflow**:
+   Copy `.github/workflows/sync.yml.disabled` to `.github/workflows/sync.yml`, then set a self-hosted runner:
 
    ```yaml
    jobs:
@@ -449,7 +449,7 @@ Best for: Simplicity, no GitHub dependency
 ⚠️ **Warning**: This will likely fail due to YouTube blocking GitHub's IPs. Only use for testing or if you have a proxy solution.
 
 1. Follow steps 1-2 from Option A (push to GitHub and add secrets)
-2. Keep `.github/workflows/sync.yml` as-is (`runs-on: ubuntu-latest`)
+2. Copy `.github/workflows/sync.yml.disabled` to `.github/workflows/sync.yml` and keep `runs-on: ubuntu-latest`
 3. Enable GitHub Actions and trigger
 
 ### 11. Keeping Your Channels Private
@@ -629,6 +629,7 @@ YouTube blocks GitHub Actions hosted runner IPs. See [Deployment Options](#10-de
 
 ### GitHub Actions not running
 
+- The scheduled sync workflow is disabled; restore `.github/workflows/sync.yml.disabled` to `.github/workflows/sync.yml` before expecting cron runs
 - Check workflow file syntax
 - Ensure Actions are enabled in repository settings
 - Verify cron schedule is correct (UTC timezone)
@@ -638,6 +639,7 @@ YouTube blocks GitHub Actions hosted runner IPs. See [Deployment Options](#10-de
 ```bash
 # Install dependencies
 npm install
+python -m pip install -r requirements.txt
 
 # Run locally
 npm run dev
@@ -648,29 +650,39 @@ npm run build
 # Run built version
 npm start
 
-# Lint code
+# Tests, lint, types, dead code, format
+npm test
 npm run lint
-
-# Format code
+npm run typecheck
+npm run knip
 npm run format
 ```
+
+UI checks live in `ui/`: `npm run lint`, `npm run typecheck`, `npm run knip`, and `npm run build`.
 
 ## Project Structure
 
 ```
 pod-worker/
-├── .github/workflows/sync.yml    # GitHub Actions workflow
+├── .github/workflows/
+│   ├── ci.yml                    # Lint, typecheck, knip, tests, builds
+│   └── sync.yml.disabled         # Disabled sync workflow (reference)
 ├── src/
 │   ├── index.ts                  # Main entry point
 │   ├── config.ts                 # Configuration loader
 │   ├── supabase.ts               # Database client
-│   ├── youtube.ts                # YouTube API wrapper
-│   ├── openai.ts                 # AI summarization
+│   ├── youtube.ts                # YouTube API + Python helper bridge
+│   ├── openai.ts                 # AI summarization and transcription
 │   ├── docs.ts                   # Google Docs integration
 │   ├── processor.ts              # Core processing logic
 │   └── logger.ts                 # Logging utility
-├── types/database.ts             # TypeScript types
-├── config/channels.json          # Channel configuration
+├── scripts/youtube_helper.py     # Caption fetch and audio download
+├── tests/                        # Worker regression tests
+├── types/database.ts             # Reference table types
+├── ui/                           # Optional Next.js episode browser
+├── config/channels.example.json  # Channel configuration template
+├── requirements.txt              # Python transcript/audio dependencies
+├── schema.sql                    # Supabase schema
 ├── .env.example                  # Environment template
 ├── package.json
 └── tsconfig.json

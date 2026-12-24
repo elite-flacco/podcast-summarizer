@@ -7,7 +7,7 @@ export interface ChannelConfig {
   enabled: boolean;
 }
 
-export interface ChannelsConfigFile {
+interface ChannelsConfigFile {
   channels: ChannelConfig[];
 }
 

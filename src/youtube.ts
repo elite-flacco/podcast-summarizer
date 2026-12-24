@@ -22,13 +22,7 @@ export interface YouTubeVideo {
   duration: string;
 }
 
-export interface YouTubeTranscriptSegment {
-  text: string;
-  start: number;
-  duration: number;
-}
-
-export type TranscriptUnavailableReason =
+type TranscriptUnavailableReason =
   | 'disabled'
   | 'not_available'
   | 'language_unavailable'
@@ -37,7 +31,7 @@ export type TranscriptUnavailableReason =
   | 'ip_blocked'
   | 'unknown';
 
-export class TranscriptUnavailableError extends Error {
+class TranscriptUnavailableError extends Error {
   constructor(
     message: string,
     public readonly reason: TranscriptUnavailableReason = 'unknown'
