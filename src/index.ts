@@ -1,7 +1,6 @@
 import 'dotenv/config';
 import { loadConfig } from './config';
 import { getSupabaseClient } from './supabase';
-import { DocsWriter } from './docs';
 import { PodcastProcessor } from './processor';
 import { createLogger } from './logger';
 
@@ -27,17 +26,11 @@ async function main() {
     // Initialize clients
     logger.info('Initializing clients...');
     const supabase = getSupabaseClient();
-    const docs = new DocsWriter(
-      config.googleDocs.documentId,
-      config.googleDocs.credentials.clientEmail,
-      config.googleDocs.credentials.privateKey,
-      logger
-    );
     logger.success('Clients initialized');
 
     // Run processor
     logger.info('Starting processing...');
-    const processor = new PodcastProcessor(config, supabase, docs, logger);
+    const processor = new PodcastProcessor(config, supabase, logger);
     const results = await processor.run();
 
     // Log results

@@ -6,7 +6,7 @@ Guidance for coding agents working in this repository.
 
 ## Project Overview
 
-Pod Worker syncs YouTube podcast episodes into Supabase and a Google Doc with AI-generated summaries. The TypeScript worker fetches channel videos, retrieves transcripts, writes summaries, and replaces the Google Doc from database state. An optional Next.js app in `ui/` reads the same Supabase tables.
+Pod Worker syncs YouTube podcast episodes into Supabase with AI-generated summaries. The TypeScript worker fetches channel videos, retrieves transcripts, and writes summaries. An optional Next.js app in `ui/` reads the same Supabase tables.
 
 The scheduled GitHub Actions workflow is disabled. The file is kept as `.github/workflows/sync.yml.disabled` for reference. CI lives in `.github/workflows/ci.yml`.
 
@@ -49,9 +49,9 @@ Python 3.10+ is required for transcript and audio helpers.
 `src/index.ts` orchestrates a sync:
 
 1. Loads configuration from `CHANNELS_JSON` / `CHANNELS_JSON_BASE64`, or `config/channels.json`, plus environment variables
-2. Initializes the Supabase client and Google Docs writer
+2. Initializes the Supabase client
 3. Runs `PodcastProcessor`
-4. Exits 0 on success or 1 when configuration, channel, transcript, or sync errors occur
+4. Exits 0 on success or 1 when configuration, channel, or transcript errors occur
 
 ### Core Processing Pipeline (`src/processor.ts`)
 
@@ -66,7 +66,6 @@ Python 3.10+ is required for transcript and audio helpers.
    - If captions fail, download audio with `yt-dlp` and transcribe with OpenAI `gpt-transcribe`
    - Generate a summary with the configured OpenAI model (default `gpt-6.1-terra`)
    - Store transcript and summary in Supabase
-4. After all channels, replace the Google Doc from stored summaries
 
 ### Module Responsibilities
 
@@ -75,8 +74,6 @@ Python 3.10+ is required for transcript and audio helpers.
 **src/youtube.ts**: YouTube Data API listing plus Python-helper transcript and audio download. Drops videos of 3 minutes or less.
 
 **src/openai.ts**: Episode summaries through the OpenAI Responses API, and file transcription through `gpt-transcribe`.
-
-**src/docs.ts**: Replaces Google Doc content. Channels use Heading 1, episodes use Heading 2.
 
 **src/supabase.ts**: Service-role Supabase client. Uses `ws` as the realtime transport on Node.
 
@@ -108,8 +105,6 @@ Required environment variables:
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 - `YOUTUBE_API_KEY`
 - `OPENAI_API_KEY`
-- `GOOGLE_DOCS_DOCUMENT_ID`
-- `GOOGLE_DOCS_CLIENT_EMAIL`, `GOOGLE_DOCS_PRIVATE_KEY`
 
 Optional:
 
@@ -136,17 +131,12 @@ YouTube often blocks GitHub-hosted runner IPs. README deployment options cover a
 - Missing configuration exits immediately with status 1
 - Per-video errors are logged and processing continues
 - Transcript failures are recorded and cause a failing exit after the run
-- Google Docs sync errors are collected and cause exit 1
 
 ### Caching
 
 - Videos already stored with a transcript and summary are skipped
 - Existing transcripts are reused
 - Lookback is limited by `DAYS_TO_LOOK_BACK`
-
-### Google Docs Syncing
-
-Each run rebuilds the document from database summaries. Formatting is applied through the Docs API.
 
 ### Video Filtering
 
@@ -156,7 +146,7 @@ Each run rebuilds the document from database summaries. Formatting is applied th
 
 ## Key Dependencies
 
-- `googleapis` / `google-auth-library`: YouTube Data API and Google Docs API
+- `googleapis`: YouTube Data API
 - `youtube-transcript-api` and `yt-dlp`: caption fetch and audio download (`requirements.txt`)
 - `openai`: summaries and GPT-Transcribe
 - `@supabase/supabase-js`: database client
@@ -173,4 +163,3 @@ Each run rebuilds the document from database summaries. Formatting is applied th
 - YouTube Shorts are filtered out
 - Transcript fetching needs Python helpers and can fail on blocked IPs
 - The worker uses the service role key
-- The Google Doc is fully replaced on each sync

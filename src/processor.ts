@@ -1,6 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { Logger } from './logger';
-import { DocsWriter, EpisodeData } from './docs';
 import { WorkerConfig, ChannelConfig } from './config';
 import {
   getChannelDetails,
@@ -29,7 +28,7 @@ export interface ProcessingResult {
 }
 
 /**
- * Main processor that handles video fetching, summarization, and syncing
+ * Main processor that handles video fetching and summarization
  */
 export class PodcastProcessor {
   private readonly SUMMARY_TIMEOUT_MS = 180000;
@@ -40,7 +39,6 @@ export class PodcastProcessor {
   constructor(
     private config: WorkerConfig,
     private supabase: SupabaseClient,
-    private docs: DocsWriter,
     private logger: Logger
   ) {}
 
@@ -86,14 +84,6 @@ export class PodcastProcessor {
           error: error.message,
         });
       }
-    }
-
-    // Sync all data to Google Docs
-    try {
-      await this.syncToGoogleDocs();
-    } catch (error: any) {
-      this.logger.error('Failed to sync to Google Docs:', error.message);
-      results.errors.push({ error: error.message });
     }
 
     results.transcriptFailures = [...this.transcriptFailures];
@@ -416,86 +406,6 @@ export class PodcastProcessor {
       .map((v) => v.id);
 
     return processed;
-  }
-
-  /**
-   * Sync all summaries to Google Docs
-   */
-  private async syncToGoogleDocs(): Promise<void> {
-    this.logger.info('Fetching summaries from database...');
-
-    const enabledChannelIds = this.config.channels
-      .filter((c) => c.enabled)
-      .map((c) => c.id);
-
-    if (enabledChannelIds.length === 0) {
-      this.logger.warn('No enabled channels to sync');
-      return;
-    }
-
-    // Fetch all videos with summaries for enabled channels
-    const { data, error } = await this.supabase
-      .from('videos')
-      .select(
-        `
-        id,
-        channel_id,
-        title,
-        published_at,
-        duration,
-        summaries (
-          summary,
-          key_topics,
-          highlights
-        )
-      `
-      )
-      .in('channel_id', enabledChannelIds)
-      .not('summaries', 'is', null)
-      .order('published_at', { ascending: false });
-
-    if (error) {
-      throw new Error(`Failed to fetch summaries: ${error.message}`);
-    }
-
-    if (!data || data.length === 0) {
-      this.logger.warn('No summaries found to sync');
-      return;
-    }
-
-    // Group episodes by channel
-    const channelEpisodesMap = new Map<string, EpisodeData[]>();
-
-    for (const video of data as any[]) {
-      if (!video.summaries) continue;
-
-      const channelConfig = this.config.channels.find(
-        (c) => c.id === video.channel_id
-      );
-      const channelName = channelConfig?.name || video.channel_id;
-
-      if (!channelEpisodesMap.has(channelName)) {
-        channelEpisodesMap.set(channelName, []);
-      }
-
-      channelEpisodesMap.get(channelName)!.push({
-        videoId: video.id,
-        title: video.title,
-        publishedAt: video.published_at,
-        duration: video.duration || 'Unknown',
-        summary: video.summaries.summary || '',
-        keyTopics: video.summaries.key_topics || [],
-        highlights: video.summaries.highlights || [],
-        videoUrl: `https://youtube.com/watch?v=${video.id}`,
-      });
-    }
-
-    this.logger.info(
-      `Syncing ${data.length} episodes across ${channelEpisodesMap.size} channels to Google Docs...`
-    );
-
-    // Sync to Google Docs
-    await this.docs.syncDocument(channelEpisodesMap);
   }
 
   private async withTimeout<T>(

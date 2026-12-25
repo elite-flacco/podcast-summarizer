@@ -22,13 +22,6 @@ export interface WorkerConfig {
     maxResultsPerChannel: number;
   };
   openai: OpenAIConfig;
-  googleDocs: {
-    documentId: string;
-    credentials: {
-      clientEmail: string;
-      privateKey: string;
-    };
-  };
   processing: {
     daysToLookBack: number;
   };
@@ -76,9 +69,6 @@ export function loadConfig(): WorkerConfig {
     'SUPABASE_SERVICE_ROLE_KEY',
     'YOUTUBE_API_KEY',
     'OPENAI_API_KEY',
-    'GOOGLE_DOCS_DOCUMENT_ID',
-    'GOOGLE_DOCS_CLIENT_EMAIL',
-    'GOOGLE_DOCS_PRIVATE_KEY',
   ];
 
   for (const envVar of requiredEnvVars) {
@@ -114,13 +104,6 @@ export function loadConfig(): WorkerConfig {
       apiKey: process.env.OPENAI_API_KEY!,
       model: openaiModel,
       maxOutputTokens: openaiMaxOutputTokens,
-    },
-    googleDocs: {
-      documentId: process.env.GOOGLE_DOCS_DOCUMENT_ID!,
-      credentials: {
-        clientEmail: process.env.GOOGLE_DOCS_CLIENT_EMAIL!,
-        privateKey: process.env.GOOGLE_DOCS_PRIVATE_KEY!.replace(/\\n/g, '\n'),
-      },
     },
     processing: {
       daysToLookBack: parseInt(process.env.DAYS_TO_LOOK_BACK || '30', 10),
